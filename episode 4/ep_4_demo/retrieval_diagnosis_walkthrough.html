@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>What retrieval_diagnosis_demo.py does, in plain words</title>
+<!-- PeaceOfCode code walkthrough for retrieval_diagnosis_demo.py. One file. It opens offline in a browser.
+     It is written for someone who has never seen the code: a few boxes on top, one plain sentence on what each step
+     does, and one real example of what comes out of it. The code itself is not explained line by line here. A button
+     at the bottom shows the few lines that matter for the screen you are on.
+     The JSON block between the WALK-DATA marks is written by build_walkthrough.py, which sits next to the demo file.
+     Every number, every passage and every code line in it comes from the demo file itself. Nothing on this page is
+     the result of a live run: whatever Claude decides on a run is said to be Claude's, and is read from the terminal. -->
+<style>
+*{box-sizing:border-box}
+:root{
+  --u:min(1vw,1.75vh);
+  --bg:#0E1117;--panel:#1B2130;--well:#0B0F17;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.17);
+  --text:#E5E7EB;--soft:#CBD5E1;--muted:#9CA3AF;--faint:#6B7280;
+  --orange:#FF7B2F;--amber:#FBBF24;--sky:#60A5FA;--violet:#A78BFA;--green:#34D399;--red:#F87171;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+html{font-size:var(--u)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.45;overflow:hidden;
+  display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(70rem 26rem at 50% -10rem,rgba(255,123,47,.09),transparent 70%)}
+body>*{position:relative;z-index:1}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+code{font-family:var(--mono);font-size:.9em;color:#FDE6D6;background:rgba(255,255,255,.08);border-radius:.3rem;padding:0 .35em}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+
+/* ---- top bar ---- */
+.top{flex:0 0 auto;height:3.2rem;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.6rem;font-family:var(--mono);font-size:.95rem;color:var(--soft)}
+.brand i{width:.8rem;height:.8rem;border-radius:.22rem;background:var(--orange);box-shadow:0 0 .8rem rgba(255,123,47,.6)}
+.count{font-family:var(--mono);font-size:.95rem;color:var(--muted)}
+.count b{color:var(--text);font-size:1.25rem}
+
+/* ---- the flow: six boxes ---- */
+.flow{flex:0 0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2.7rem;padding:1.35rem 2rem 1rem}
+.node{position:relative;width:100%;border:1px solid var(--line2);border-radius:1rem;padding:.7rem 1rem .75rem;
+  background:var(--panel);box-shadow:0 .5rem 1.4rem rgba(0,0,0,.3);
+  transition:border-color .25s,background .25s,opacity .25s,box-shadow .25s,transform .25s}
+.node:hover{border-color:var(--muted)}
+.node+.node::before{content:"";position:absolute;left:-1.95rem;top:50%;width:.7rem;height:.7rem;
+  border-top:2px solid var(--faint);border-right:2px solid var(--faint);transform:translateY(-50%) rotate(45deg)}
+.num{display:block;font-family:var(--mono);font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted)}
+.ttl{display:block;font-size:1.22rem;font-weight:700;line-height:1.2;margin-top:.15rem}
+.sub{display:block;font-size:.9rem;line-height:1.35;color:var(--muted);margin-top:.15rem}
+.mark{position:absolute;top:-.75rem;right:.9rem;font-size:.78rem;font-weight:800;padding:.1rem .6rem;border-radius:999px;
+  background:var(--green);color:#052E22}
+.mark:empty{display:none}
+.node.now{border-color:var(--orange);background:rgba(255,123,47,.14);transform:translateY(-2px);
+  box-shadow:0 0 0 1px rgba(255,123,47,.6),0 .5rem 1.6rem rgba(255,123,47,.22)}
+.node.now .num{color:var(--orange)}
+.node.done{border-color:rgba(52,211,153,.55)}
+.node.done .num{color:#6EE7B7}
+.node.later{opacity:.55}
+.node.fixed{border-color:rgba(52,211,153,.75)}
+.node.fixed .num{color:#6EE7B7}
+
+/* ---- the screen: one idea ---- */
+.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:.9rem;padding:1.15rem 2rem .6rem}
+.head{flex:0 0 auto}
+.kicker{font-size:.88rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--orange)}
+h1{margin:.2rem 0 0;font-size:2.5rem;line-height:1.12;letter-spacing:-.015em;font-weight:750}
+.lead{margin:.55rem 0 0;font-size:1.22rem;line-height:1.45;color:var(--soft);max-width:84rem}
+.lead b{color:var(--text);font-weight:650}
+.example{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.8rem}
+.example>*{flex:0 0 auto;animation:rise .4s ease-out both}
+.example>*:first-child{margin-top:auto}
+.example>*:last-child{margin-bottom:auto}
+.example>*:nth-child(2){animation-delay:.07s}
+.example>*:nth-child(3){animation-delay:.14s}
+.example>*:nth-child(4){animation-delay:.21s}
+.example>*:nth-child(5){animation-delay:.28s}
+.example>*:nth-child(6){animation-delay:.35s}
+.example>*:nth-child(7){animation-delay:.42s}
+.example>*:nth-child(8){animation-delay:.49s}
+@keyframes rise{from{opacity:0;transform:translateY(.6rem)}to{opacity:1;transform:none}}
+
+/* ---- the example, piece by piece ---- */
+.cap{margin:0;font-size:1rem;color:var(--muted)}
+.cap b,.card p b{color:var(--soft);font-weight:600}
+.ask{display:flex;align-items:baseline;gap:.8rem;border:1px solid var(--line2);border-radius:.9rem;padding:.5rem 1.1rem;
+  background:var(--panel);font-size:1.18rem}
+.ask .ql{font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--sky);flex:0 0 auto}
+.ask .qt{font-weight:600}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;font-size:1rem}
+.chl{color:var(--muted);margin-right:.2rem}
+.chip{font-family:var(--mono);font-size:.95rem;padding:.12rem .55rem;border-radius:.5rem;border:1px solid rgba(96,165,250,.45);
+  color:#BFDBFE;background:rgba(96,165,250,.12)}
+.qlist{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.qcard{display:flex;gap:.7rem;align-items:baseline;border:1px solid var(--line2);border-radius:.9rem;padding:.75rem 1rem;
+  background:var(--panel);font-size:1.22rem;font-weight:600;line-height:1.35}
+.qn{font-family:var(--mono);font-weight:800;color:var(--orange);flex:0 0 auto}
+.pagecut{display:flex;align-items:stretch}
+.piece{flex:1 1 0;min-width:0;border:1px solid var(--line2);border-top:3px solid var(--amber);border-radius:.9rem;
+  padding:.55rem .95rem .7rem;background:rgba(0,0,0,.22)}
+.scissor{flex:0 0 2.8rem;display:grid;place-items:center;color:var(--orange);font-size:1.5rem;position:relative}
+.scissor::before{content:"";position:absolute;top:12%;bottom:12%;left:50%;border-left:2px dashed rgba(255,123,47,.6)}
+.scissor span{position:relative;line-height:1;background:var(--bg)}
+.ph{font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--amber);margin-bottom:.25rem}
+.px{font-size:.98rem;line-height:1.5;color:var(--soft)}
+mark{border-radius:.2rem;padding:0 .08em}
+mark.hl-a{background:rgba(251,191,36,.34);color:#FEF3C7}
+mark.hl-g{background:rgba(52,211,153,.34);color:#D1FAE5}
+mark.hl-b{background:rgba(96,165,250,.36);color:#DBEAFE}
+mark.hl-r{background:rgba(248,113,113,.38);color:#FEE2E2}
+.lg{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;font-size:1rem;color:var(--muted)}
+.lgi{display:inline-flex;gap:.45rem;align-items:center;border:1px solid var(--line);border-radius:.6rem;padding:.2rem .65rem;
+  color:var(--soft)}
+.sw{width:.8rem;height:.8rem;border-radius:.2rem;display:inline-block}
+.sw.a{background:rgba(251,191,36,.75)} .sw.g{background:rgba(52,211,153,.75)} .sw.b{background:rgba(96,165,250,.8)}
+.sw.r{background:rgba(248,113,113,.85)}
+.fine{margin:0;font-size:.9rem;color:var(--faint)}
+.result{display:flex;align-items:baseline;gap:.8rem;border:1px solid var(--line2);border-left:5px solid var(--c,var(--sky));
+  border-radius:.9rem;padding:.6rem 1.1rem;font-size:1.18rem;line-height:1.4;color:var(--soft);background:rgba(255,255,255,.025)}
+.result b{color:var(--text);font-weight:650}
+.result.bad{--c:var(--red);background:rgba(248,113,113,.07)}
+.result.ok{--c:var(--green);background:rgba(52,211,153,.06)}
+.result.note{--c:var(--amber)}
+.ric{font-size:1.3rem;font-weight:800;color:var(--c,var(--sky));flex:0 0 auto;line-height:1}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.3rem;align-items:start}
+.cols.c62{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.cols.c46{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+.cols.mid{grid-template-columns:minmax(0,1.35fr) 3.2rem minmax(0,1fr);align-items:stretch}
+.cols.c55{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+.card{border:1px solid var(--line);border-radius:1rem;padding:.75rem 1rem .85rem;background:var(--panel);min-width:0}
+.card.keep{border-color:rgba(52,211,153,.5)} .card.gone{border-style:dashed}
+.card.need{border-color:rgba(248,113,113,.65)}
+.card.claude{border-color:rgba(52,211,153,.55)}
+.ch{font-size:.8rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.ch b{color:var(--soft)}
+.card p{margin:.6rem 0 0;font-size:1rem;line-height:1.45;color:var(--soft)}
+.card p b{color:var(--text)}
+.rrow{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;align-items:center;gap:.7rem;border:1px solid var(--line);
+  border-radius:.7rem;padding:.4rem .8rem;margin-top:.35rem;background:rgba(255,255,255,.025);font-size:1.05rem}
+.rrow:first-of-type{margin-top:0}
+.rrow.hit{border-color:var(--red);background:rgba(248,113,113,.1)}
+.rk{font-family:var(--mono);font-weight:700;color:var(--muted)}
+.rt{font-weight:600;min-width:0}
+.rt.big{font-size:1.15rem;margin-bottom:.3rem}
+.rm{display:flex;gap:.25rem;flex-wrap:wrap;justify-content:flex-end}
+.rm i{font-style:normal;font-family:var(--mono);font-size:.82rem;color:#BFDBFE;background:rgba(96,165,250,.13);
+  border-radius:.3rem;padding:0 .4rem}
+.tag{font-size:.82rem;font-weight:700;padding:.1rem .55rem;border-radius:.4rem;white-space:nowrap}
+.tag.g{background:rgba(52,211,153,.16);color:#6EE7B7}
+.tag.r{background:rgba(248,113,113,.18);color:#FCA5A5}
+.mi{display:grid;grid-template-columns:6.5rem minmax(0,1fr) auto;gap:.6rem;align-items:baseline;padding:.4rem 0;
+  border-bottom:1px dashed var(--line);font-size:1.02rem}
+.mi:last-child{border-bottom:0}
+.mk{font-family:var(--mono);font-size:.82rem;color:#C4B5FD}
+.placeholder{font-size:1.25rem;color:var(--muted);padding:.7rem 0;border:1px dashed var(--line2);border-radius:.7rem;
+  text-align:center}
+.tobig{display:grid;place-items:center;color:var(--faint);align-self:stretch}
+.thead{display:grid;grid-template-columns:minmax(0,1fr) 16.4rem;gap:1rem;margin-bottom:.2rem}
+.steps{display:flex;align-items:center}
+.stpname{width:2.6rem;text-align:center;font-size:.82rem;color:var(--muted)}
+.lnk{width:2rem;height:2px;background:var(--line2);flex:0 0 auto}
+.track{display:grid;grid-template-columns:minmax(0,1fr) 16.4rem;gap:1rem;align-items:center;border:1px solid var(--line);
+  border-radius:.9rem;padding:.4rem .9rem;margin-top:.45rem}
+.track .tq{font-size:1.05rem;font-weight:600;display:flex;gap:.6rem;align-items:baseline;min-width:0}
+.track .tl{font-size:.92rem;display:block;margin-top:.1rem;color:var(--muted)}
+.track .tl.bad{color:#FCA5A5;font-weight:600} .track .tl.ask{color:#FDE68A}
+.stp{width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;
+  font-family:var(--mono);font-weight:800;color:var(--muted);flex:0 0 auto}
+.stp.ok{border-color:var(--green);color:#6EE7B7}
+.stp.bad{border-color:var(--red);background:rgba(248,113,113,.2);color:#FCA5A5}
+.stp.ask{border-color:var(--amber);color:#FDE68A}
+.stp.off{opacity:.35}
+.lnk.ok{background:var(--green)}
+.term{font-family:var(--mono);font-size:.78rem;line-height:1.4;white-space:pre-wrap;border:1px solid var(--line);
+  border-radius:1rem;padding:.75rem 1rem .85rem;background:rgba(0,0,0,.35);color:#D6D9E0;margin:0}
+.term .q{color:#fff;font-weight:600}.term .ok{color:#6EE7B7;font-weight:700}.term .bad{color:#FCA5A5;font-weight:700}
+.term .claude{color:#FDE68A}.term .vd{color:#FDBA8C;font-weight:700}.term .hd{color:#94A3B8}
+.fix{display:grid;grid-template-columns:27rem minmax(0,1fr);gap:1.2rem;align-items:center;border:1px solid var(--line);
+  border-left:5px solid var(--green);border-radius:.9rem;padding:.6rem 1rem;background:rgba(255,255,255,.025)}
+.fix .fl{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.fix .fl b{font-size:1.1rem}
+.fix .flx{color:var(--faint)}
+.fix .fx{color:#6EE7B7}
+.stpnum{font-family:var(--mono);font-weight:800;color:#FCA5A5;background:rgba(248,113,113,.16);border-radius:.4rem;
+  padding:.05rem .5rem}
+.fix .fr{font-size:1.12rem;line-height:1.4;color:var(--soft)}
+
+/* ---- the bottom bar, and the key lines ---- */
+.bar{flex:0 0 auto;height:3.7rem;display:grid;grid-template-columns:minmax(0,1.5fr) auto minmax(0,1fr);align-items:center;
+  gap:1rem;padding:0 2rem;border-top:1px solid var(--line);background:rgba(14,17,23,.92)}
+.where{display:flex;align-items:center;gap:.55rem;white-space:nowrap;font-size:.92rem;color:var(--muted);min-width:0;overflow:hidden}
+.ref{font-family:var(--mono);font-size:.92rem;color:#FDBA8C;white-space:nowrap}
+.ref span{color:var(--muted)}
+.peekbtn{margin-left:.3rem;border:1px solid var(--line2);border-radius:.55rem;padding:.2rem .7rem;font-size:.85rem;
+  color:var(--soft);white-space:nowrap}
+.peekbtn:hover,.peekbtn.on{border-color:var(--orange);color:#fff}
+.nav{display:flex;align-items:center;gap:.9rem}
+.nav>button{width:2.5rem;height:2.5rem;border-radius:.75rem;border:1px solid var(--line2);display:grid;place-items:center;
+  color:var(--soft);font-size:1.15rem}
+.nav>button:hover:not(:disabled){border-color:var(--orange);color:#fff}
+.nav>button:disabled{opacity:.25;cursor:default}
+#dots{display:flex;gap:.4rem}
+.dot{width:.6rem;height:.6rem;border-radius:999px;background:#3A4150;transition:width .2s,background .2s}
+.dot:hover{background:var(--muted)}
+.dot.on{width:1.9rem;background:var(--orange)}
+.hint{font-size:.82rem;color:var(--faint);text-align:right;white-space:nowrap}
+.hint b{color:var(--muted);font-weight:600;font-family:var(--mono)}
+.peek{position:fixed;left:2rem;right:2rem;bottom:3.7rem;z-index:5;display:none;background:var(--well);
+  border:1px solid var(--line2);border-bottom:0;border-radius:1rem 1rem 0 0;padding:.8rem 0 .9rem;
+  box-shadow:0 -1.2rem 3rem rgba(0,0,0,.55)}
+.peek.on{display:block}
+.peek .ph2{padding:0 1.2rem .55rem;font-size:.9rem;color:var(--muted)}
+.cl{display:grid;grid-template-columns:5rem minmax(0,1fr);padding-right:1.2rem;font-family:var(--mono);font-size:.98rem;
+  line-height:1.6;color:#D6D9E0;white-space:pre}
+.cl .ln{text-align:right;padding-right:1.2rem;color:#4B5563;user-select:none}
+.cl.gap,.cl.gap .ln{color:#4B5563;font-style:italic}
+.k{color:#93C5FD}.s{color:#6EE7B7}.n{color:#FCD34D}.c{color:#6B7280;font-style:italic}.f{color:#FDBA8C}.b{color:#C4B5FD}
+@media (prefers-reduced-motion:reduce){.example>*{animation:none}.node{transition:none}}
+@media (max-aspect-ratio:1/1){
+  body{overflow:auto}
+  .flow{grid-template-columns:1fr 1fr}
+  .node+.node::before{display:none}
+  .stage{min-height:60rem}
+  .cols,.cols.c62,.cols.c46,.qlist,.fix,.pagecut{grid-template-columns:1fr}
+  .pagecut{display:block}
+  .piece{margin-bottom:2.4rem}
+  .bar{grid-template-columns:auto auto;row-gap:.4rem;height:auto;padding:.5rem 1rem}
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i><span id="file-name"></span></div>
+  <div class="count"><b id="now">1</b> / <span id="total"></span></div>
+</header>
+<nav class="flow" id="flow" aria-label="the steps"></nav>
+<main class="stage">
+  <div class="head" id="head"></div>
+  <div class="example" id="example"></div>
+</main>
+<footer class="bar">
+  <div class="where" id="where"></div>
+  <div class="nav">
+    <button id="prev" type="button" title="Previous screen">←</button>
+    <div id="dots"></div>
+    <button id="next" type="button" title="Next screen">→</button>
+  </div>
+  <div class="hint"><b>← →</b> to move · click a box to jump · <b>C</b> shows the key lines</div>
+</footer>
+<div class="peek" id="peek"></div>
+<!--WALK-DATA-START-->
+<script type="application/json" id="walk-data">{"meta":{"file":"retrieval_diagnosis_demo.py"},"flow":[{"id":"question","num":"Start","title":"Customer question","sub":"4 questions","screen":0},{"id":"cut","num":"Step 1","title":"Cut into passages","sub":"pages into small pieces","screen":1},{"id":"search","num":"Step 2","title":"Search","sub":"pieces that share a word","screen":2},{"id":"top3","num":"Step 3","title":"Keep the top 3","sub":"the rest is thrown away","screen":3},{"id":"answer","num":"Step 4","title":"Claude answers","sub":"and cites what it used","screen":4},{"id":"verdict","num":"Result","title":"Find the lost step","sub":"the first step that failed","screen":5}],"screens":[{"id":"hello","node":"question","kicker":"The whole picture","title":"A customer asks. The code looks for the answer. Claude explains it.","lead":"The code searches a small help centre, hands Claude the pieces that should answer the question, and Claude writes the answer. Then it checks one thing: **did the right piece reach Claude, or was it lost on the way?**","example":{"type":"hello"},"code":{"refs":[{"name":"main","line":474}],"lines":[[477,"    before, b = run(f\"BEFORE · passages cut every {CHUNK_SIZE} characters · keyword search · the top {TOP_K} \""],[478,"                    \"straight to the model\", chunker=by_size)"],[479,"    after, a = run(\"AFTER · one passage per section · a reranker · Claude runs the search\","],[480,"                   chunker=by_section, rerank=True, agent=True)"]]}},{"id":"cut","node":"cut","kicker":"Step 1 of 4","title":"Cut each help page into small pieces","lead":"Every help page is cut into small pieces, called passages. The search then looks at one piece at a time, so a whole answer has to sit on ONE piece. At first the code cuts every 160 characters, without looking.","example":{"type":"cut","q":1},"code":{"refs":[{"name":"by_size","line":201},{"name":"by_section","line":183}],"lines":[[203,"    text = \" \".join(line.strip().replace(\"## \", \"\") for line in body.splitlines())"],[204,"    cuts = [text[i:i + CHUNK_SIZE] for i in range(0, len(text), CHUNK_SIZE)]"],[187,"        if line.startswith(\"## \"):                     # a new heading: close the section above it"],[189,"                passages.append(Passage(f\"{page}#{slug(heading)}\", f\"{title} · {heading}\", lines))"]]}},{"id":"search","node":"search","kicker":"Step 2 of 4","title":"Search for the pieces that match the question","lead":"The code takes the words of the question and looks for passages that share a word with them. Only what this step finds can be given to Claude.","example":{"type":"search","q":2},"code":{"refs":[{"name":"KeywordIndex.search","line":247}],"lines":[[252,"            seen = Counter(word for word in page if word in wanted)"],[253,"            if seen:"],[254,"                length = 0.25 + 0.75 * len(page) / self.average      # a short page saying it once beats a long one"],[255,"                scored.append((sum(self.weight[w] * c * 2.2 / (c + 1.2 * length) for w, c in seen.items()), i))"],[256,"        return [i for _, i in sorted(scored, key=lambda s: (-s[0], s[1]))][:n]"]]}},{"id":"top3","node":"top3","kicker":"Step 3 of 4","title":"Keep only the best 3 pieces","lead":"Claude is given only the top 3 passages. Everything below that is thrown away, even if it holds the answer.","example":{"type":"top3","q":3},"code":{"refs":[{"name":"search_knowledge_base","line":324},{"name":"rerank","line":339}],"lines":[[330,"        final = self.rerank(candidates) if self.with_rerank and len(candidates) > 1 else candidates"],[334,"        best = [self.passages[i] for i in final[:TOP_K]]"]]}},{"id":"answer","node":"answer","kicker":"Step 4 of 4","title":"Claude answers, and says which pieces it used","lead":"The top passages and the question go to Claude in one message. Claude writes the answer and cites the passages it used. This is the only step that Claude decides.","example":{"type":"answer","q":0},"code":{"refs":[{"name":"answer_once","line":362},{"name":"create","line":268}],"lines":[[364,"        found = self.search_knowledge_base(question)"],[365,"        content = found + [{\"type\": \"text\", \"text\": question}]"],[366,"        return create(max_tokens=600, system=SYSTEM_RAG,"],[367,"                      messages=[{\"role\": \"user\", \"content\": content}])"]]}},{"id":"verdict","node":"verdict","kicker":"The result","title":"The code names the step where each answer was lost","lead":"For every question it checks the four steps in order, and stops at the first one that failed. That is the step to fix. Not the prompt.","example":{"type":"verdict"},"code":{"refs":[{"name":"lost_at","line":301}],"lines":[[303,"    if not result.whole:"],[304,"        return \"chunking\"           # no passage holds the whole answer"],[305,"    if result.candidate_rank is None:"],[306,"        return \"retrieval\"          # the search never brought that passage back"],[307,"    if result.final_rank > TOP_K:"],[308,"        return \"reranking\"          # cut before the model saw it"],[309,"    if not result.cited:"],[310,"        return \"generation\"         # seen, and the answer doesn't cite it"]]}},{"id":"fix","node":"fix","kicker":"The fix","title":"Fix the step that lost it, then ask the four questions again","lead":"Each lost answer points at one step. So the second run changes one thing for each step, and asks the same four questions again.","example":{"type":"fix"},"code":{"refs":[{"name":"run","line":450}],"lines":[[477,"    before, b = run(f\"BEFORE · passages cut every {CHUNK_SIZE} characters · keyword search · the top {TOP_K} \""],[478,"                    \"straight to the model\", chunker=by_size)"],[479,"    after, a = run(\"AFTER · one passage per section · a reranker · Claude runs the search\","],[480,"                   chunker=by_section, rerank=True, agent=True)"]]}}],"data":{"consts":{"CHUNK_SIZE":160,"N_CANDIDATES":8,"TOP_K":3,"MAX_SEARCHES":3},"questions":[{"name":"return window","text":"How many days do I have to return something I bought online?","answer_in":"45 days of delivery","together":["45 days of delivery"],"page":"kb://returns","keywords":["many","day","return","something","bought","online"]},{"name":"restocking fee","text":"Is there a restocking fee, and how much is it?","answer_in":"ten percent","together":["restocking fee","ten percent","large appliances"],"page":"kb://returns","keywords":["restocking","fee","much"]},{"name":"stopped working","text":"My mixer-grinder stopped working two weeks after delivery. What can I do?","answer_in":"replaced free of charge","together":["replaced free of charge"],"page":"kb://faulty","keywords":["mixer","grinder","stopped","working","two","week","delivery"]},{"name":"broken on arrival","text":"My order arrived broken. Do I have to pay to send it back?","answer_in":"customer pays","together":["customer pays"],"page":"kb://shipping","keywords":["order","arrived","broken","pay","send","back"]}],"header":"Real calls to claude-haiku-5-5. Nothing is staged. Four questions, two runs, one knowledge base.","before_title":"BEFORE · passages cut every 160 characters · keyword search · the top 3 straight to the model","after_title":"AFTER · one passage per section · a reranker · Claude runs the search","before":{"tag":"BEFORE","chunker":"by_size","passage_count":18,"pages":[{"source":"kb://returns","title":"Returns policy","passages":[{"title":"Returns policy (cut 1 of 3)","short":"Returns policy · piece 1","text":"Return windows Items bought in a store can be returned within 30 days. Items bought online can be returned within 45 days of delivery. What you need Bring the o"},{"title":"Returns policy (cut 2 of 3)","short":"Returns policy · piece 2","text":"riginal bill, or the order number for online buys. Without it, we can offer a store credit only. Restocking fee A restocking fee applies to large appliances and"},{"title":"Returns policy (cut 3 of 3)","short":"Returns policy · piece 3","text":" to televisions. It is ten percent of the price, taken off the refund. Non-returnable items Perfumes, innerwear, and gift cards cannot be returned."}],"cut_words":["…ng the o|riginal b…"]},{"source":"kb://exchanges","title":"Exchanges","passages":[{"title":"Exchanges (cut 1 of 2)","short":"Exchanges · piece 1","text":"Exchange window An item can be exchanged at any store within its return window. Bring the bill or the order number. Without the bill Without the bill or the ord"},{"title":"Exchanges (cut 2 of 2)","short":"Exchanges · piece 2","text":"er number, we cannot exchange an item. Our staff can look up an online order by phone number."}],"cut_words":["… the ord|er number…"]},{"source":"kb://faulty","title":"Faulty and damaged items","passages":[{"title":"Faulty and damaged items (cut 1 of 2)","short":"Faulty and damaged items · piece 1","text":"Faulty items Damaged or faulty items are replaced free of charge within the warranty period. After the warranty, repairs are charged at cost. Report a problem T"},{"title":"Faulty and damaged items (cut 2 of 2)","short":"Faulty and damaged items · piece 2","text":"ell us within 48 hours of delivery, with photos. We send a replacement or arrange a repair."}],"cut_words":["…roblem T|ell us wi…"]},{"source":"kb://shipping","title":"Shipping and delivery","passages":[{"title":"Shipping and delivery (cut 1 of 3)","short":"Shipping and delivery · piece 1","text":"Return shipping Return shipping is free for damaged or faulty items. In every other case the customer pays for it. Tracking You get a tracking number when the p"},{"title":"Shipping and delivery (cut 2 of 3)","short":"Shipping and delivery · piece 2","text":"arcel leaves our warehouse. Dispatch times We send out orders within two working days. Shipping charges Shipping is free for orders above five hundred rupees. S"},{"title":"Shipping and delivery (cut 3 of 3)","short":"Shipping and delivery · piece 3","text":"maller orders pay forty rupees. Delayed parcels A parcel that has arrived more than seven days late gets a voucher of one hundred rupees."}],"cut_words":["…en the p|arcel lea…","…upees. S|maller or…"]},{"source":"kb://warranty","title":"Warranty","passages":[{"title":"Warranty (cut 1 of 2)","short":"Warranty · piece 1","text":"Warranty period Large appliances carry a warranty of twenty-four months. Everything else carries a warranty of six months. Making a claim Call the support line "},{"title":"Warranty (cut 2 of 2)","short":"Warranty · piece 2","text":"with the bill or the order number. You pay nothing for a repair that the warranty covers."}],"cut_words":[]},{"source":"kb://gift","title":"Gift receipts","passages":[{"title":"Gift receipts (cut 1 of 2)","short":"Gift receipts · piece 1","text":"Gift receipts Ask for a gift receipt at the billing counter. The price is not printed on it. Returning a gift A gift can be exchanged or credited for its value."},{"title":"Gift receipts (cut 2 of 2)","short":"Gift receipts · piece 2","text":" Refunds go to the original payment method only."}],"cut_words":[]},{"source":"kb://credit","title":"Store credit","passages":[{"title":"Store credit (cut 1 of 2)","short":"Store credit · piece 1","text":"When we issue credit Store credit is given for returns without a bill. It is valid for one year in all our stores. Using credit Credit can be combined with one "},{"title":"Store credit (cut 2 of 2)","short":"Store credit · piece 2","text":"other offer. The remaining balance stays on the card."}],"cut_words":[]},{"source":"kb://refunds","title":"Payments and refunds","passages":[{"title":"Payments and refunds (cut 1 of 2)","short":"Payments and refunds · piece 1","text":"Refund timing Refunds reach the card in five to seven working days. Cash refunds are given only at the billing counter. Part payments Items bought partly with a"},{"title":"Payments and refunds (cut 2 of 2)","short":"Payments and refunds · piece 2","text":" gift card are refunded to the card and as credit."}],"cut_words":[]}],"questions":[{"whole":true,"split":null,"answering":{"title":"Returns policy (cut 1 of 3)","short":"Returns policy · piece 1","text":"Return windows Items bought in a store can be returned within 30 days. Items bought online can be returned within 45 days of delivery. What you need Bring the o"},"shared":["bought","day","online","return"],"candidate_rank":1,"final_rank":1,"candidates":[{"rank":1,"short":"Returns policy · piece 1","holds":true,"matched":["return","bought","day","online"]},{"rank":2,"short":"Payments and refunds · piece 1","holds":false,"matched":["day","bought"]},{"rank":3,"short":"Returns policy · piece 2","holds":false,"matched":["return","online"]},{"rank":4,"short":"Exchanges · piece 2","holds":false,"matched":["online"]},{"rank":5,"short":"Shipping and delivery · piece 1","holds":false,"matched":["return"]},{"rank":6,"short":"Shipping and delivery · piece 3","holds":false,"matched":["day"]},{"rank":7,"short":"Shipping and delivery · piece 2","holds":false,"matched":["day"]},{"rank":8,"short":"Returns policy · piece 3","holds":false,"matched":["return"]}],"where":{"45 days of delivery":["Returns policy · piece 1"]},"lines":["chunking    ok       the whole answer sits on one passage","retrieval   ok       the answering passage is candidate 1 of 8","reranking   ok       it goes to the model: rank 1 of the top 3"],"verdict":null},{"whole":false,"split":"\"restocking fee\" is on one passage, \"ten percent\" on another","answering":{"title":"Returns policy (cut 3 of 3)","short":"Returns policy · piece 3","text":" to televisions. It is ten percent of the price, taken off the refund. Non-returnable items Perfumes, innerwear, and gift cards cannot be returned."},"shared":[],"candidate_rank":null,"final_rank":null,"candidates":[{"rank":1,"short":"Returns policy · piece 2","holds":false,"matched":["restocking","fee"]}],"where":{"restocking fee":["Returns policy · piece 2"],"ten percent":["Returns policy · piece 3"],"large appliances":["Returns policy · piece 2"]},"lines":["chunking    SPLIT    \"restocking fee\" is on one passage, \"ten percent\" on another"],"verdict":"chunking"},{"whole":true,"split":null,"answering":{"title":"Faulty and damaged items (cut 1 of 2)","short":"Faulty and damaged items · piece 1","text":"Faulty items Damaged or faulty items are replaced free of charge within the warranty period. After the warranty, repairs are charged at cost. Report a problem T"},"shared":[],"candidate_rank":null,"final_rank":null,"candidates":[{"rank":1,"short":"Shipping and delivery · piece 2","holds":false,"matched":["delivery","two","working"]},{"rank":2,"short":"Payments and refunds · piece 1","holds":false,"matched":["working"]},{"rank":3,"short":"Faulty and damaged items · piece 2","holds":false,"matched":["delivery"]},{"rank":4,"short":"Shipping and delivery · piece 1","holds":false,"matched":["delivery"]},{"rank":5,"short":"Shipping and delivery · piece 3","holds":false,"matched":["delivery"]},{"rank":6,"short":"Returns policy · piece 1","holds":false,"matched":["delivery"]}],"where":{"replaced free of charge":["Faulty and damaged items · piece 1"]},"lines":["chunking    ok       the whole answer sits on one passage","retrieval   MISS     none of the 8 candidates holds the answer"],"verdict":"retrieval"},{"whole":true,"split":null,"answering":{"title":"Shipping and delivery (cut 1 of 3)","short":"Shipping and delivery · piece 1","text":"Return shipping Return shipping is free for damaged or faulty items. In every other case the customer pays for it. Tracking You get a tracking number when the p"},"shared":["pay"],"candidate_rank":5,"final_rank":5,"candidates":[{"rank":1,"short":"Shipping and delivery · piece 3","holds":false,"matched":["order","pay","arrived"]},{"rank":2,"short":"Warranty · piece 2","holds":false,"matched":["order","pay"]},{"rank":3,"short":"Shipping and delivery · piece 2","holds":false,"matched":["order","send"]},{"rank":4,"short":"Faulty and damaged items · piece 2","holds":false,"matched":["send"]},{"rank":5,"short":"Shipping and delivery · piece 1","holds":true,"matched":["pay"]},{"rank":6,"short":"Exchanges · piece 2","holds":false,"matched":["order"]},{"rank":7,"short":"Exchanges · piece 1","holds":false,"matched":["order"]},{"rank":8,"short":"Returns policy · piece 2","holds":false,"matched":["order"]}],"where":{"customer pays":["Shipping and delivery · piece 1"]},"lines":["chunking    ok       the whole answer sits on one passage","retrieval   ok       the answering passage is candidate 5 of 8","reranking   CUT      it was cut at rank 5: only the top 3 go to the model"],"verdict":"reranking"}]},"after":{"tag":"AFTER","chunker":"by_section","passage_count":21,"pages":[{"source":"kb://returns","title":"Returns policy","passages":[{"title":"Returns policy · Return windows","short":"Returns policy · Return windows","text":"Items bought in a store can be returned within 30 days. Items bought online can be returned within 45 days of delivery."},{"title":"Returns policy · What you need","short":"Returns policy · What you need","text":"Bring the original bill, or the order number for online buys. Without it, we can offer a store credit only."},{"title":"Returns policy · Restocking fee","short":"Returns policy · Restocking fee","text":"A restocking fee applies to large appliances and to televisions. It is ten percent of the price, taken off the refund."},{"title":"Returns policy · Non-returnable items","short":"Returns policy · Non-returnable items","text":"Perfumes, innerwear, and gift cards cannot be returned."}],"cut_words":[]},{"source":"kb://exchanges","title":"Exchanges","passages":[{"title":"Exchanges · Exchange window","short":"Exchanges · Exchange window","text":"An item can be exchanged at any store within its return window. Bring the bill or the order number."},{"title":"Exchanges · Without the bill","short":"Exchanges · Without the bill","text":"Without the bill or the order number, we cannot exchange an item. Our staff can look up an online order by phone number."}],"cut_words":[]},{"source":"kb://faulty","title":"Faulty and damaged items","passages":[{"title":"Faulty and damaged items · Faulty items","short":"Faulty and damaged items · Faulty items","text":"Damaged or faulty items are replaced free of charge within the warranty period. After the warranty, repairs are charged at cost."},{"title":"Faulty and damaged items · Report a problem","short":"Faulty and damaged items · Report a problem","text":"Tell us within 48 hours of delivery, with photos. We send a replacement or arrange a repair."}],"cut_words":[]},{"source":"kb://shipping","title":"Shipping and delivery","passages":[{"title":"Shipping and delivery · Return shipping","short":"Shipping and delivery · Return shipping","text":"Return shipping is free for damaged or faulty items. In every other case the customer pays for it."},{"title":"Shipping and delivery · Tracking","short":"Shipping and delivery · Tracking","text":"You get a tracking number when the parcel leaves our warehouse."},{"title":"Shipping and delivery · Dispatch times","short":"Shipping and delivery · Dispatch times","text":"We send out orders within two working days."},{"title":"Shipping and delivery · Shipping charges","short":"Shipping and delivery · Shipping charges","text":"Shipping is free for orders above five hundred rupees. Smaller orders pay forty rupees."},{"title":"Shipping and delivery · Delayed parcels","short":"Shipping and delivery · Delayed parcels","text":"A parcel that has arrived more than seven days late gets a voucher of one hundred rupees."}],"cut_words":[]},{"source":"kb://warranty","title":"Warranty","passages":[{"title":"Warranty · Warranty period","short":"Warranty · Warranty period","text":"Large appliances carry a warranty of twenty-four months. Everything else carries a warranty of six months."},{"title":"Warranty · Making a claim","short":"Warranty · Making a claim","text":"Call the support line with the bill or the order number. You pay nothing for a repair that the warranty covers."}],"cut_words":[]},{"source":"kb://gift","title":"Gift receipts","passages":[{"title":"Gift receipts · Gift receipts","short":"Gift receipts · Gift receipts","text":"Ask for a gift receipt at the billing counter. The price is not printed on it."},{"title":"Gift receipts · Returning a gift","short":"Gift receipts · Returning a gift","text":"A gift can be exchanged or credited for its value. Refunds go to the original payment method only."}],"cut_words":[]},{"source":"kb://credit","title":"Store credit","passages":[{"title":"Store credit · When we issue credit","short":"Store credit · When we issue credit","text":"Store credit is given for returns without a bill. It is valid for one year in all our stores."},{"title":"Store credit · Using credit","short":"Store credit · Using credit","text":"Credit can be combined with one other offer. The remaining balance stays on the card."}],"cut_words":[]},{"source":"kb://refunds","title":"Payments and refunds","passages":[{"title":"Payments and refunds · Refund timing","short":"Payments and refunds · Refund timing","text":"Refunds reach the card in five to seven working days. Cash refunds are given only at the billing counter."},{"title":"Payments and refunds · Part payments","short":"Payments and refunds · Part payments","text":"Items bought partly with a gift card are refunded to the card and as credit."}],"cut_words":[]}],"questions":[{"whole":true,"split":null,"answering":{"title":"Returns policy · Return windows","short":"Returns policy · Return windows","text":"Items bought in a store can be returned within 30 days. Items bought online can be returned within 45 days of delivery."},"shared":["bought","day","online","return"],"candidate_rank":1,"final_rank":null,"candidates":[{"rank":1,"short":"Returns policy · Return windows","holds":true,"matched":["return","bought","day","online"]},{"rank":2,"short":"Returns policy · What you need","holds":false,"matched":["return","online"]},{"rank":3,"short":"Payments and refunds · Part payments","holds":false,"matched":["bought"]},{"rank":4,"short":"Shipping and delivery · Dispatch times","holds":false,"matched":["day"]},{"rank":5,"short":"Exchanges · Without the bill","holds":false,"matched":["online"]},{"rank":6,"short":"Shipping and delivery · Delayed parcels","holds":false,"matched":["day"]},{"rank":7,"short":"Payments and refunds · Refund timing","holds":false,"matched":["day"]},{"rank":8,"short":"Shipping and delivery · Return shipping","holds":false,"matched":["return"]}],"where":{"45 days of delivery":["Returns policy · Return windows"]},"lines":[],"verdict":null},{"whole":true,"split":null,"answering":{"title":"Returns policy · Restocking fee","short":"Returns policy · Restocking fee","text":"A restocking fee applies to large appliances and to televisions. It is ten percent of the price, taken off the refund."},"shared":["fee","restocking"],"candidate_rank":1,"final_rank":null,"candidates":[{"rank":1,"short":"Returns policy · Restocking fee","holds":true,"matched":["restocking","fee"]}],"where":{"restocking fee":["Returns policy · Restocking fee"],"ten percent":["Returns policy · Restocking fee"],"large appliances":["Returns policy · Restocking fee"]},"lines":[],"verdict":null},{"whole":true,"split":null,"answering":{"title":"Faulty and damaged items · Faulty items","short":"Faulty and damaged items · Faulty items","text":"Damaged or faulty items are replaced free of charge within the warranty period. After the warranty, repairs are charged at cost."},"shared":[],"candidate_rank":null,"final_rank":null,"candidates":[{"rank":1,"short":"Shipping and delivery · Dispatch times","holds":false,"matched":["delivery","two","working"]},{"rank":2,"short":"Payments and refunds · Refund timing","holds":false,"matched":["working"]},{"rank":3,"short":"Shipping and delivery · Tracking","holds":false,"matched":["delivery"]},{"rank":4,"short":"Faulty and damaged items · Report a problem","holds":false,"matched":["delivery"]},{"rank":5,"short":"Shipping and delivery · Return shipping","holds":false,"matched":["delivery"]},{"rank":6,"short":"Shipping and delivery · Delayed parcels","holds":false,"matched":["delivery"]},{"rank":7,"short":"Shipping and delivery · Shipping charges","holds":false,"matched":["delivery"]},{"rank":8,"short":"Returns policy · Return windows","holds":false,"matched":["delivery"]}],"where":{"replaced free of charge":["Faulty and damaged items · Faulty items"]},"lines":[],"verdict":null},{"whole":true,"split":null,"answering":{"title":"Shipping and delivery · Return shipping","short":"Shipping and delivery · Return shipping","text":"Return shipping is free for damaged or faulty items. In every other case the customer pays for it."},"shared":["pay"],"candidate_rank":6,"final_rank":null,"candidates":[{"rank":1,"short":"Shipping and delivery · Dispatch times","holds":false,"matched":["send","order"]},{"rank":2,"short":"Shipping and delivery · Shipping charges","holds":false,"matched":["order","pay"]},{"rank":3,"short":"Warranty · Making a claim","holds":false,"matched":["order","pay"]},{"rank":4,"short":"Shipping and delivery · Delayed parcels","holds":false,"matched":["arrived"]},{"rank":5,"short":"Faulty and damaged items · Report a problem","holds":false,"matched":["send"]},{"rank":6,"short":"Shipping and delivery · Return shipping","holds":true,"matched":["pay"]},{"rank":7,"short":"Exchanges · Without the bill","holds":false,"matched":["order"]},{"rank":8,"short":"Exchanges · Exchange window","holds":false,"matched":["order"]}],"where":{"customer pays":["Shipping and delivery · Return shipping"]},"lines":[],"verdict":null}]},"lost_before":3,"whole_after":4}}</script>
+<!--WALK-DATA-END-->
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("walk-data").textContent);
+  var SC = D.screens, FLOW = D.flow, DATA = D.data, Q = DATA.questions, C = DATA.consts, EX = {};
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { i: 0, peek: false };
+  var ORDER = ["cut", "search", "top3", "answer"];
+
+  // ------------------------------------------------------------------ small helpers
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+  function fmt(s) {                                  // `code` and **bold** inside a sentence
+    return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  }
+  function h(tag, attrs) {
+    var e = document.createElement(tag), k, i;
+    if (attrs) for (k in attrs) {
+      if (k === "class") e.className = attrs[k];
+      else if (k === "html") e.innerHTML = attrs[k];
+      else if (k.indexOf("on") === 0) e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    function add(x) {
+      if (x == null || x === false) return;
+      if (Array.isArray(x)) { x.forEach(add); return; }
+      e.appendChild(x.nodeType ? x : document.createTextNode(x));
+    }
+    for (i = 2; i < arguments.length; i++) add(arguments[i]);
+    return e;
+  }
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function pad(s, n) { s = String(s); while (s.length < n) s += " "; return s; }
+  var TINT = ["a", "g", "b", "r"];
+  function tint(phrase, phrases) {
+    var seen = [];
+    phrases.forEach(function (p) { if (seen.indexOf(p.toLowerCase()) < 0) seen.push(p.toLowerCase()); });
+    return TINT[Math.max(0, seen.indexOf(phrase.toLowerCase())) % TINT.length];
+  }
+  // Wrap the phrases an answer needs, each in its own colour, so the eye can see where they land.
+  function mark(text, phrases) {
+    var cls = {};
+    phrases.forEach(function (p) { cls[p.toLowerCase()] = tint(p, phrases); });
+    var list = Object.keys(cls).sort(function (a, b) { return b.length - a.length; });
+    if (!list.length) return esc(text);
+    return esc(text).replace(new RegExp("(" + list.map(escRe).join("|") + ")", "gi"), function (m) {
+      return '<mark class="hl-' + cls[m.toLowerCase()] + '">' + m + "</mark>";
+    });
+  }
+  function ask(q) {
+    return h("div", { class: "ask" }, h("span", { class: "ql" }, "Customer asks"), h("span", { class: "qt" }, q.text));
+  }
+  function cap(html) { return h("p", { class: "cap", html: html }); }
+  function result(kind, html) {
+    return h("div", { class: "result " + kind }, h("span", { class: "ric" }, kind === "bad" ? "✗" : kind === "ok" ? "✓" : "·"),
+      h("span", { html: html }));
+  }
+  function pieceOf(name) { return name.replace(/^[^·]+ · /, ""); }      // "Returns policy · piece 2" becomes "piece 2"
+
+  // ------------------------------------------------------------------ the boxes on top
+  function buildFlow() {
+    var nav = $("flow");
+    FLOW.forEach(function (n) {
+      nav.appendChild(h("button", { class: "node", type: "button", "data-node": n.id,
+        onclick: function (e) { if (e.detail > 0) this.blur(); go(n.screen); } },
+        h("span", { class: "num" }, n.num), h("span", { class: "ttl" }, n.title), h("span", { class: "sub" }, n.sub),
+        h("span", { class: "mark" })));
+    });
+  }
+  function paintFlow(sc) {
+    var cur = ORDER.indexOf(sc.node), k, b, mark_;
+    FLOW.forEach(function (n) {
+      b = document.querySelector('[data-node="' + n.id + '"]');
+      k = ORDER.indexOf(n.id);
+      mark_ = b.querySelector(".mark");
+      b.className = "node";
+      mark_.textContent = "";
+      if (cur >= 0 && k >= 0) {                                 // walking the four steps
+        if (k < cur) { b.classList.add("done"); mark_.textContent = "✓"; }
+        else if (k === cur) b.classList.add("now");
+        else b.classList.add("later");
+      } else if (sc.node === "fix" && k >= 0 && k < 3) {
+        b.classList.add("fixed"); mark_.textContent = "fixed in run two";
+      } else if (n.id === sc.node) b.classList.add("now");
+    });
+  }
+
+  // ------------------------------------------------------------------ the examples
+  EX.hello = function (box) {
+    var g = h("div", { class: "qlist" });
+    Q.forEach(function (q, i) {
+      g.appendChild(h("div", { class: "qcard" }, h("span", { class: "qn" }, "Q" + (i + 1)), h("span", null, q.text)));
+    });
+    box.appendChild(cap("The demo tries this with " + Q.length + " customer questions:"));
+    box.appendChild(g);
+    box.appendChild(result("note", "<b>" + DATA.lost_before + " of the " + Q.length + " never reach Claude.</b> " +
+      "The code finds the step where each one was lost. The next screens show how."));
+  };
+
+  EX.cut = function (box) {
+    var q = Q[1], row = DATA.before.questions[1];
+    var page = DATA.before.pages.filter(function (p) { return p.source === q.page; })[0];
+    box.appendChild(ask(q));
+    box.appendChild(cap("The answer is on the help page <b>" + esc(page.title) + "</b>. Cut every <b>" + C.CHUNK_SIZE +
+      "</b> characters, it becomes <b>" + page.passages.length + "</b> pieces:"));
+    var strip = h("div", { class: "pagecut" });
+    page.passages.forEach(function (p, i) {
+      if (i) strip.appendChild(h("span", { class: "scissor" }, h("span", null, "✂")));
+      strip.appendChild(h("div", { class: "piece" }, h("div", { class: "ph" }, "piece " + (i + 1) + " of " + page.passages.length),
+        h("div", { class: "px", html: mark(p.text, q.together) })));
+    });
+    box.appendChild(strip);
+    var lg = h("div", { class: "lg" });
+    q.together.forEach(function (ph) {
+      lg.appendChild(h("span", { class: "lgi" }, h("span", { class: "sw " + tint(ph, q.together) }), "“" + ph + "”",
+        h("span", { class: "flx" }, "→"), row.where[ph].map(pieceOf).join(" and ")));
+    });
+    box.appendChild(lg);
+    if (page.cut_words.length) {
+      box.appendChild(h("p", { class: "fine" }, "The cut does not look. On this page it even falls inside a word: ",
+        h("code", null, page.cut_words[0])));
+    }
+    var m = /^"([^"]+)" is on one passage, "([^"]+)" on another$/.exec(row.split || "");
+    box.appendChild(row.whole
+      ? result("ok", "<b>Step 1 passed.</b> Every phrase the answer needs sits on one piece.")
+      : result("bad", "<b>Lost at step 1.</b> The answer needs both “" + (m ? m[1] : "") + "” and “" + (m ? m[2] : "") +
+        "”. They ended up on different pieces, so no single piece holds the whole answer."));
+  };
+
+  EX.search = function (box) {
+    var q = Q[2], row = DATA.before.questions[2], a = row.answering;
+    box.appendChild(ask(q));
+    box.appendChild(h("div", { class: "chips" }, h("span", { class: "chl" }, "The words it searches for:"),
+      q.keywords.map(function (k) { return h("span", { class: "chip" }, k); })));
+    var found = h("div", { class: "card" }, h("div", { class: "ch" }, "Found ", h("b", null, row.candidates.length + " passages"),
+      ". The word they share is marked."));
+    row.candidates.forEach(function (c) {
+      found.appendChild(h("div", { class: "rrow" }, h("span", { class: "rk" }, String(c.rank)), h("span", { class: "rt" }, c.short),
+        h("span", { class: "rm" }, c.matched.map(function (w) { return h("i", null, w); }))));
+    });
+    var need = h("div", { class: "card need" }, h("div", { class: "ch" }, "The passage with the answer"),
+      h("div", { class: "rt big" }, a.short), h("div", { class: "px", html: mark(a.text, [q.answer_in]) }),
+      h("p", null, "Words it shares with the question: ", h("b", null, row.shared.length ? row.shared.join(", ") : "none")));
+    box.appendChild(h("div", { class: "cols c62" }, found, need));
+    box.appendChild(row.candidate_rank
+      ? result("ok", "<b>Step 2 passed.</b> The passage with the answer is search result number <b>" + row.candidate_rank + "</b>.")
+      : result("bad", "<b>Lost at step 2.</b> The question says “" + esc(q.name) + "”. The page says “" + esc(q.answer_in) +
+        "”. No word in common, so the passage with the answer never came up in the search."));
+  };
+
+  EX.top3 = function (box) {
+    var q = Q[3], row = DATA.before.questions[3];
+    box.appendChild(ask(q));
+    box.appendChild(cap("The search found <b>" + row.candidates.length + "</b> passages, best first. Only the top <b>" + C.TOP_K +
+      "</b> are given to Claude:"));
+    var keep = h("div", { class: "card keep" }, h("div", { class: "ch" }, "To Claude: the top " + C.TOP_K));
+    var gone = h("div", { class: "card gone" }, h("div", { class: "ch" }, "Thrown away"));
+    row.candidates.forEach(function (c) {
+      (c.rank <= C.TOP_K ? keep : gone).appendChild(h("div", { class: "rrow" + (c.holds ? " hit" : "") },
+        h("span", { class: "rk" }, String(c.rank)), h("span", { class: "rt" }, c.short),
+        c.holds ? h("span", { class: "tag r" }, "has the answer: “" + q.answer_in + "”") : null));
+    });
+    box.appendChild(h("div", { class: "cols c46" }, keep, gone));
+    box.appendChild(row.final_rank <= C.TOP_K
+      ? result("ok", "<b>Step 3 passed.</b> The passage with the answer is number <b>" + row.final_rank + "</b>, inside the top " + C.TOP_K + ".")
+      : result("bad", "<b>Lost at step 3.</b> The passage with the answer came in at number <b>" + row.final_rank +
+        "</b>. Claude only sees the top " + C.TOP_K + ", so it never saw the answer."));
+  };
+
+  EX.answer = function (box) {
+    var q = Q[0], row = DATA.before.questions[0];
+    box.appendChild(ask(q));
+    var msg = h("div", { class: "card" }, h("div", { class: "ch" }, "Sent to Claude, in one message"));
+    row.candidates.slice(0, C.TOP_K).forEach(function (c, i) {
+      msg.appendChild(h("div", { class: "mi" }, h("span", { class: "mk" }, "passage " + (i + 1)), h("span", { class: "rt" }, c.short),
+        c.holds ? h("span", { class: "tag g" }, "has the answer") : null));
+    });
+    msg.appendChild(h("div", { class: "mi" }, h("span", { class: "mk" }, "question"), h("span", { class: "rt" }, q.text)));
+    var ans = h("div", { class: "card claude" }, h("div", { class: "ch" }, "Claude's answer"),
+      h("div", { class: "placeholder" }, "…written during the run…"),
+      h("p", null, "Claude decides what to say, and cites the passages it used. So this page does not show it. ",
+        "Watch it in your terminal."));
+    box.appendChild(h("div", { class: "cols mid" }, msg,
+      h("div", { class: "tobig", html: '<svg width="2.4rem" height="2.4rem" viewBox="0 0 16 16" fill="none"><path d="M2.5 8h10M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
+      ans));
+    box.appendChild(result("ok", "<b>The passage with the answer was number " + (row.final_rank || "?") + ", so Claude saw it.</b> " +
+      "What Claude says with it is decided in the run."));
+  };
+
+  function termLines(row, q) {
+    var out = '  <span class="q">' + esc(q.text) + "</span>\n", m;
+    row.lines.forEach(function (l) {
+      m = /^(\S+)\s+(\S+)\s+([\s\S]*)$/.exec(l);
+      if (!m) { out += "      " + esc(l) + "\n"; return; }
+      out += "      " + pad(m[1], 12) + '<span class="' + (m[2] === "ok" ? "ok" : "bad") + '">' + pad(m[2], 9) + "</span>" + esc(m[3]) + "\n";
+    });
+    if (!row.verdict) out += "      " + pad("generation", 12) + '<span class="claude">' + pad("?", 9) + "Claude's answer on your run</span>\n";
+    return out;
+  }
+  EX.verdict = function (box) {
+    var NAMES = ["Cut", "Search", "Top " + C.TOP_K, "Claude"];
+    var head = h("div", { class: "steps" });
+    NAMES.forEach(function (n, k) {
+      if (k) head.appendChild(h("span", { class: "lnk" }));
+      head.appendChild(h("span", { class: "stpname" }, n));
+    });
+    var tracks = h("div", { class: "card" }, h("div", { class: "thead" }, h("span", { class: "ch" }, "Four questions, four steps"), head));
+    Q.forEach(function (q, i) {
+      var row = DATA.before.questions[i];
+      var fired = !row.whole ? 0 : !row.candidate_rank ? 1 : row.final_rank > C.TOP_K ? 2 : -1;
+      var steps = h("div", { class: "steps" }), k, cls, glyph;
+      for (k = 0; k < 4; k++) {
+        if (k) steps.appendChild(h("span", { class: "lnk" + (fired < 0 || k <= fired ? " ok" : "") }));
+        cls = fired < 0 ? (k < 3 ? "ok" : "ask") : k < fired ? "ok" : k === fired ? "bad" : "off";
+        glyph = fired < 0 ? (k < 3 ? "✓" : "?") : k < fired ? "✓" : k === fired ? "✗" : "";
+        steps.appendChild(h("span", { class: "stp " + cls, title: NAMES[k] }, glyph));
+      }
+      tracks.appendChild(h("div", { class: "track" },
+        h("div", null, h("div", { class: "tq" }, h("span", { class: "qn" }, "Q" + (i + 1)), q.text),
+          h("span", { class: "tl " + (fired >= 0 ? "bad" : "ask") }, fired >= 0
+            ? "stopped at step " + (fired + 1) + ": " + NAMES[fired]
+            : "reaches Claude. The outcome is Claude's")),
+        steps));
+    });
+    var out = '<span class="hd">' + esc(DATA.before_title) + "</span>\n";
+    Q.forEach(function (q, i) {
+      var row = DATA.before.questions[i];
+      out += termLines(row, q);
+      out += '      <span class="vd">-> ' + (row.verdict ? row.verdict.toUpperCase() : "GROUNDED or GENERATION, by Claude's answer") + "</span>\n";
+    });
+    box.appendChild(cap("On the left, the simple picture. On the right, what the terminal prints for the first run:"));
+    box.appendChild(h("div", { class: "cols c55" }, tracks, h("pre", { class: "term", html: out })));
+  };
+
+  EX.fix = function (box) {
+    [["Cut", "Cut by section instead", "one piece per policy section, so a whole rule stays together"],
+     ["Search", "Let Claude do the searching", "up to " + C.MAX_SEARCHES + " searches, with words Claude picks itself"],
+     ["Top " + C.TOP_K, "Add a second look", "Claude reads the " + C.N_CANDIDATES + " candidates and puts the best first"]]
+      .forEach(function (f, i) {
+        box.appendChild(h("div", { class: "fix" },
+          h("div", { class: "fl" }, h("span", { class: "stpnum" }, "step " + (i + 1)), h("b", null, f[0]),
+            h("span", { class: "flx" }, "→"), h("b", { class: "fx" }, f[1])),
+          h("div", { class: "fr" }, f[2])));
+      });
+    box.appendChild(cap("Then the same " + Q.length + " questions are asked again."));
+    box.appendChild(result("ok", "<b>Step 1 is fixed for certain.</b> In the second run, " + DATA.whole_after + " of " + Q.length +
+      " answers sit on one piece."));
+    box.appendChild(result("note", "<b>Steps 2 and 3 depend on what Claude does during the run.</b> Read the new result from your terminal."));
+  };
+
+  // ------------------------------------------------------------------ the key lines
+  var KW = "and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" ");
+  var BUILTIN = "True False None self print len set list dict any all min max sum range enumerate sorted zip round float int str".split(" ");
+  var TOKEN = /(#.*$)|("""[\s\S]*?"""|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+  function py(text) {
+    var out = "", last = 0, m, w, cls;
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(text))) {
+      out += esc(text.slice(last, m.index));
+      if (m[1]) out += '<span class="c">' + esc(m[1]) + "</span>";
+      else if (m[2]) out += '<span class="s">' + esc(m[2]) + "</span>";
+      else if (m[3]) out += '<span class="n">' + esc(m[3]) + "</span>";
+      else {
+        w = m[4];
+        cls = KW.indexOf(w) >= 0 ? "k" : BUILTIN.indexOf(w) >= 0 ? "b" : /\b(def|class)\s+$/.test(text.slice(0, m.index)) ? "f" : "";
+        out += cls ? '<span class="' + cls + '">' + esc(w) + "</span>" : esc(w);
+      }
+      last = TOKEN.lastIndex;
+    }
+    return out + esc(text.slice(last));
+  }
+  function peek(sc, show) {
+    var box = $("peek"), lines = sc.code.lines, prev = null, i;
+    box.className = show ? "peek on" : "peek";
+    box.innerHTML = "";
+    if (!show) return;
+    box.appendChild(h("div", { class: "ph2" }, "The lines that matter for this screen, as they are in the file ",
+      h("b", null, D.meta.file), ". File lines: " + lines.map(function (l) { return l[0]; }).join(", ")));
+    for (i = 0; i < lines.length; i++) {
+      if (prev !== null && lines[i][0] !== prev + 1) box.appendChild(h("div", { class: "cl gap" }, h("span", { class: "ln" }), h("span", null, "⋯")));
+      box.appendChild(h("div", { class: "cl" }, h("span", { class: "ln" }, String(lines[i][0])), h("span", { html: py(lines[i][1]) })));
+      prev = lines[i][0];
+    }
+  }
+
+  // ------------------------------------------------------------------ one screen at a time
+  function render() {
+    var sc = SC[S.i], head = $("head"), ex = $("example");
+    head.innerHTML = "";
+    head.appendChild(h("div", { class: "kicker" }, sc.kicker));
+    head.appendChild(h("h1", null, sc.title));
+    head.appendChild(h("p", { class: "lead", html: fmt(sc.lead) }));
+    ex.innerHTML = "";
+    ex.scrollTop = 0;
+    EX[sc.example.type](ex, sc.example);
+    paintFlow(sc);
+    $("now").textContent = String(S.i + 1);
+    $("prev").disabled = S.i === 0;
+    $("next").disabled = S.i === SC.length - 1;
+    Array.prototype.forEach.call(document.querySelectorAll(".dot"), function (d) { d.classList.toggle("on", +d.getAttribute("data-i") === S.i); });
+    var where = $("where");
+    where.innerHTML = "";
+    where.appendChild(h("span", null, "In the code:"));
+    sc.code.refs.forEach(function (r, i) {
+      if (i) where.appendChild(h("span", null, "·"));
+      where.appendChild(h("span", { class: "ref" }, r.name + "()", h("span", null, " line " + r.line)));
+    });
+    where.appendChild(h("button", { class: "peekbtn" + (S.peek ? " on" : ""), type: "button",
+      onclick: function () { S.peek = !S.peek; render(); } }, S.peek ? "Hide the lines" : "Show the " + sc.code.lines.length + " key lines"));
+    peek(sc, S.peek);
+    document.title = "(" + (S.i + 1) + "/" + SC.length + ") " + sc.title;
+  }
+  function go(i) {
+    i = Math.max(0, Math.min(SC.length - 1, i));
+    S.i = i;
+    render();
+    if ("#" + (i + 1) !== location.hash) { try { history.replaceState(null, "", "#" + (i + 1)); } catch (e) {} }
+  }
+
+  // ------------------------------------------------------------------ wiring
+  if (!SC.length) {
+    $("head").innerHTML = '<h1>No content yet</h1><p class="lead">Run build_walkthrough.py on this page.</p>';
+    return;
+  }
+  $("file-name").textContent = D.meta.file;
+  $("total").textContent = String(SC.length);
+  buildFlow();
+  SC.forEach(function (sc, i) {
+    $("dots").appendChild(h("button", { class: "dot", type: "button", "data-i": i, title: sc.title, onclick: function (e) { if (e.detail > 0) this.blur(); go(i); } }));
+  });
+  $("prev").addEventListener("click", function () { go(S.i - 1); });
+  $("next").addEventListener("click", function () { go(S.i + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); go(S.i + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); go(S.i - 1); }
+    else if (e.key === "Home") { e.preventDefault(); go(0); }
+    else if (e.key === "End") { e.preventDefault(); go(SC.length - 1); }
+    else if (e.key === "c" || e.key === "C") { S.peek = !S.peek; render(); }
+    else if (e.key === "f" || e.key === "F") {
+      var root = document.documentElement;
+      if (!document.fullscreenElement) { if (root.requestFullscreen) root.requestFullscreen(); }
+      else if (document.exitFullscreen) document.exitFullscreen();
+    }
+  });
+  // One two-finger gesture is one screen. If the example itself can still scroll that way, it scrolls first.
+  var acc = 0, lastWheel = 0, lockUntil = 0;
+  window.addEventListener("wheel", function (e) {
+    if (e.ctrlKey) return;
+    var now = Date.now(), ex = $("example");
+    if (now < lockUntil) { e.preventDefault(); return; }
+    if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    if (ex.scrollHeight > ex.clientHeight + 1 && (e.deltaY < 0 ? ex.scrollTop > 0 : ex.scrollTop + ex.clientHeight < ex.scrollHeight - 1)) return;
+    e.preventDefault();
+    if (now - lastWheel > 220) acc = 0;
+    lastWheel = now;
+    acc += e.deltaY;
+    if (Math.abs(acc) >= 46) { go(S.i + (acc > 0 ? 1 : -1)); acc = 0; lockUntil = now + 480; }
+  }, { passive: false });
+  var touchX = null, touchY = null;
+  window.addEventListener("touchstart", function (e) { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener("touchend", function (e) {
+    if (touchX == null) return;
+    var t = e.changedTouches[0], dx = t.clientX - touchX, dy = t.clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) go(S.i + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  window.addEventListener("hashchange", function () { var m = /^#(\d+)$/.exec(location.hash); if (m) go(+m[1] - 1); });
+  var start = /^#(\d+)$/.exec(location.hash);
+  go(start ? +start[1] - 1 : 0);
+})();
+</script>
+</body>
+</html>
