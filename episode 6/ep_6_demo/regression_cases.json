@@ -1,0 +1,12 @@
+[
+  {
+    "question": "How long does shipping take?",
+    "page_version": "8ad94e45",
+    "since": "2026-11-02, the first regression run"
+  },
+  {
+    "question": "How many days do I have to return a table I bought in a store?",
+    "page_version": "bc9ceb23",
+    "since": "the release 41 incident"
+  }
+]
